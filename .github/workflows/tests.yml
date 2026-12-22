@@ -1,0 +1,66 @@
+name: Tests
+
+# Checks the formula, and installs and runs Pley from it as people do. Update
+# calls it with the release it is about to write into the formula.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      sha256:
+        type: string
+        required: true
+
+permissions: {}
+
+# Not Update's group: its call would wait for itself.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commits.
+jobs:
+  formula:
+    name: Formula
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      FORMULA: pley-media-server/tap/pley
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      # Checks this repository out too, as the tap.
+      - uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+      - name: The release to test
+        if: inputs.version
+        env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.version }}
+          SHA256: ${{ inputs.sha256 }}
+        run: .github/update.sh write "$TAG" "$VERSION" "$SHA256"
+      - run: brew style pley-media-server/tap
+      - run: brew audit --strict --online --formula "$FORMULA"
+      - run: brew install --formula "$FORMULA"
+      - run: brew test "$FORMULA"
+      # The service answers, and its transcoder found the FFmpeg it comes with.
+      - name: Service
+        run: |
+          log="$HOME/Library/Application Support/pley/logs/pley.log"
+          brew services start "$FORMULA"
+          for _ in {1..90}; do
+            if grep -q 'transcoder .* ready at .* ffmpeg [0-9.]*-pley' "$log" 2> /dev/null; then break; fi
+            sleep 1
+          done
+          grep 'transcoder .* ready at .* ffmpeg [0-9.]*-pley' "$log" || { cat "$log"; exit 1; }
+          curl --silent --show-error --fail http://localhost:7539/api/health
+          brew services stop "$FORMULA"
+      - run: brew uninstall "$FORMULA"

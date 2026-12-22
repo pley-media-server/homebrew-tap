@@ -1,0 +1,76 @@
+name: Update
+
+# Brings the formula to the latest release of Pley's server, within the hour:
+# finds it and checks where its file was built (.github/update.sh), installs
+# and runs it, then commits it to master. The job that may write runs nothing of
+# the release's, and takes its three values from the first job, not from the
+# one that ran the release.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+# Actions are pinned to commits.
+jobs:
+  check:
+    name: Latest release
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      sha256: ${{ steps.release.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/update.sh check >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    needs: check
+    if: needs.check.outputs.version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+    with:
+      tag: ${{ needs.check.outputs.tag }}
+      version: ${{ needs.check.outputs.version }}
+      sha256: ${{ needs.check.outputs.sha256 }}
+
+  commit:
+    name: Commit
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the formula to master
+    steps:
+      # The commit the release was tested on: if master has moved since, as when
+      # another run went first, the push is refused, and the next run starts
+      # over.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # for the push
+      - env:
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          SHA256: ${{ needs.check.outputs.sha256 }}
+        run: |
+          .github/update.sh write "$TAG" "$VERSION" "$SHA256"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message "pley $VERSION" -- Formula/pley.rb
+          git push origin HEAD:refs/heads/master
