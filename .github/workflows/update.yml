@@ -1,13 +1,15 @@
 name: Update
 
-# Brings the formula to the latest release of Pley's server, within the hour:
+# Brings the formula to the latest release of Pley's server:
 # finds it and checks where its file was built (.github/update.sh), installs
 # and runs it, then commits it to master. The job that may write runs nothing of
 # the release's, and takes its three values from the first job, not from the
 # one that ran the release.
 on:
+  # Twice an hour: GitHub starts scheduled runs late, or not at all, when it's
+  # busy. Started by hand: gh workflow run update.yml
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23,53 * * * *"
   workflow_dispatch:
 
 permissions: {}

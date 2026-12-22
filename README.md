@@ -76,7 +76,7 @@ the Trash to remove it too.
 The formula installs the archive of
 [Pley's releases](https://github.com/pley-media-server/pley/releases),
 checked against its SHA-256. A
-[workflow](.github/workflows/update.yml) looks for a new release every hour.
+[workflow](.github/workflows/update.yml) looks for a new release twice an hour.
 Before it changes the formula, it checks that Pley's own Release workflow
 built the file on GitHub, from the commit the release is tagged on, and
 installs and runs it on a Mac.
