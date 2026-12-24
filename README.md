@@ -45,7 +45,7 @@ version from before runs on until you do:
 brew services restart pley
 ```
 
-A new release of Pley is here within a few hours.
+A new release of Pley is usually here within half a day.
 
 ## Coming from PleyServer, or the archive
 
@@ -76,7 +76,7 @@ the Trash to remove it too.
 The formula installs the archive of
 [Pley's releases](https://github.com/pley-media-server/pley/releases),
 checked against its SHA-256. A
-[workflow](.github/workflows/update.yml) looks for a new release twice an hour.
+[workflow](.github/workflows/update.yml) looks for a new release a few times a day.
 Before it changes the formula, it checks that Pley's own Release workflow
 built the file on GitHub, from the commit the release is tagged on, and
 installs and runs it on a Mac.
