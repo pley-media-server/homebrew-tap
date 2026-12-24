@@ -2,9 +2,9 @@ class Pley < Formula
   desc "Self-hosted media server for movies, shows, music and Live TV"
   homepage "https://github.com/pley-media-server/pley"
   # .github/update.sh sets these three at each release of the server.
-  url "https://github.com/pley-media-server/pley/releases/download/release-2026-12-22/pley-server-0.1.33-macos-arm64.tar.gz"
-  version "0.1.33"
-  sha256 "2d093a50d58feee279d8337ceffd892d3b57684d9a1f0d0e8cc913c599bb8a4c"
+  url "https://github.com/pley-media-server/pley/releases/download/release-2026-12-23/pley-server-0.1.34-macos-arm64.tar.gz"
+  version "0.1.34"
+  sha256 "da4da4c7e8b58542cdc75a7d00f21309878e4b0a400b1feac001b9c19c109885"
   # Pley's own, and that of the FFmpeg it comes with.
   license all_of: ["AGPL-3.0-only", "GPL-2.0-or-later"]
 
