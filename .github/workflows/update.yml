@@ -6,10 +6,11 @@ name: Update
 # the release's, and takes its three values from the first job, not from the
 # one that ran the release.
 on:
-  # Twice an hour: GitHub starts scheduled runs late, or not at all, when it's
-  # busy. Started by hand: gh workflow run update.yml
+  # Once a day, after the hours Pley is usually released in. GitHub starts
+  # scheduled runs late, or not at all, when it's busy: for a release that
+  # shouldn't wait, start it by hand: gh workflow run update.yml
   schedule:
-    - cron: "23,53 * * * *"
+    - cron: "23 9 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -76,3 +77,21 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit --message "pley $VERSION" -- Formula/pley.rb
           git push origin HEAD:refs/heads/master
+
+  # A job of its own: the ones that test and commit a release can't delete runs.
+  cleanup:
+    name: Old runs
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # delete runs
+    steps:
+      - name: Delete this workflow's runs from over 14 days ago
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          before=$(date --utc --date '14 days ago' +%Y-%m-%d)
+          runs=$(gh run list --workflow update.yml --status completed --created "<$before" --limit 100 --json databaseId --jq '.[].databaseId')
+          for run in $runs; do gh run delete "$run"; done
